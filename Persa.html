@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>For Neha ♡</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #040206;
+    color: #f6e6ee;
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    touch-action: none;
+  }
+  #stage {
+    display: block;
+    max-height: 96vh;
+    max-width: 96vw;
+    aspect-ratio: 9 / 16;
+    border-radius: 16px;
+    box-shadow: 0 28px 90px rgba(0, 0, 0, 0.92), 0 0 0 1px rgba(255, 190, 220, 0.14);
+    cursor: crosshair;
+  }
+  #curtain {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 50% 45%, #1c0b16 0%, #060208 70%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    z-index: 10;
+    cursor: pointer;
+    transition: opacity 0.9s ease, visibility 0.9s ease;
+    text-align: center;
+    padding: 24px;
+  }
+  #curtain.hide { opacity: 0; visibility: hidden; pointer-events: none; }
+  #curtain .tag {
+    font-size: 12px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255, 190, 222, 0.72);
+  }
+  #curtain h1 {
+    margin: 0;
+    font-family: Georgia, serif;
+    font-style: italic;
+    font-weight: 500;
+    font-size: clamp(32px, 6vw, 48px);
+    background: linear-gradient(90deg, #ff96c2, #fff1d6, #d9b0ff);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    text-shadow: 0 0 30px rgba(255, 130, 190, 0.25);
+  }
+  #curtain .open-btn {
+    margin-top: 10px;
+    padding: 11px 26px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 175, 215, 0.55);
+    background: rgba(45, 16, 33, 0.75);
+    color: #ffe3f1;
+    font-size: 13.5px;
+    letter-spacing: 0.6px;
+    box-shadow: 0 0 28px rgba(255, 120, 185, 0.28);
+    animation: pulse 2.2s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); box-shadow: 0 0 24px rgba(255, 120, 185, 0.25); }
+    50% { transform: scale(1.04); box-shadow: 0 0 38px rgba(255, 145, 200, 0.48); }
+  }
+  #miniBar {
+    position: fixed;
+    bottom: 14px;
+    right: 14px;
+    display: flex;
+    gap: 8px;
+    z-index: 6;
+    opacity: 0.35;
+    transition: opacity 0.25s ease;
+  }
+  #miniBar:hover, #miniBar.recording { opacity: 1; }
+  #miniBar button {
+    background: rgba(26, 11, 20, 0.85);
+    color: #ffd8ec;
+    border: 1px solid rgba(175, 92, 136, 0.45);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    backdrop-filter: blur(8px);
+  }
+  #miniBar button.rec {
+    background: rgba(175, 22, 58, 0.94);
+    border-color: #ff7092;
+    color: #fff;
+  }
+  #vid {
+    position: fixed;
+    left: 0; top: 0;
+    width: 2px; height: 2px;
+    opacity: 0.001;
+    pointer-events: none;
+  }
+</style>
+</head>
+<body>
+
+<div id="curtain">
+  <div class="tag">I Love You</div>
+  <h1>For You, Neha</h1>
+  <div class="open-btn">Tap to Open ♡</div>
+</div>
+
+<div id="miniBar">
+  <button id="replayBtn">Replay</button>
+  <button id="muteBtn">Sound: ON</button>
+  <button id="recBtn">Record Reel</button>
+</div>
+
+<video id="vid" muted loop playsinline preload="auto"></video>
+<audio id="bgm" loop preload="auto"></audio>
+<canvas id="stage"></canvas>
+
+<script>
+const LANGUAGES = [
+  ['I love you', 'English'], ['मैं तुमसे प्यार करता हूँ', 'Hindi'], ['আমি তোমাকে ভালোবাসি', 'Bengali'],
+  ['நான் உன்னை காதலிக்கிறேன்', 'Tamil'], ['నేను నిన్ను ప్రేమిస్తున్నాను', 'Telugu'], ['ನಾನು ನಿನ್ನನ್ನು ಪ್ರೀತಿಸುತ್ತೇನೆ', 'Kannada'],
+  ['ഞാൻ നിന്നെ സ്നേഹിക്കുന്നു', 'Malayalam'], ['मी तुझ्यावर प्रेम करतो', 'Marathi'], ['હું તને પ્રેમ કરું છું', 'Gujarati'],
+  ['ਮੈਂ ਤੈਨੂੰ ਪਿਆਰ ਕਰਦਾ ਹਾਂ', 'Punjabi'], ['میں تم سے پیار کرتا ہوں', 'Urdu'], ['ମୁଁ ତୁମକୁ ଭଲପାଏ', 'Odia'],
+  ['মই তোমাক ভাল পাওঁ', 'Assamese'], ['म तिमीलाई माया गर्छु', 'Nepali'], ["Je t'aime", 'French'],
+  ['Te amo', 'Spanish'], ['Ti amo', 'Italian'], ['Ich liebe dich', 'German'],
+  ['Eu te amo', 'Portuguese'], ['Ik hou van jou', 'Dutch'], ['Я тебя люблю', 'Russian'],
+  ['사랑해', 'Korean'], ['愛してる', 'Japanese'], ['我爱你', 'Mandarin'],
+  ['أحبك', 'Arabic'], ['Seni seviyorum', 'Turkish'], ["Σ' αγαπώ", 'Greek'],
+  ['Kocham cię', 'Polish'], ['Jag älskar dig', 'Swedish'], ['Jeg elsker deg', 'Norwegian'],
+  ['Jeg elsker dig', 'Danish'], ['Minä rakastan sinua', 'Finnish'], ['Miluji tě', 'Czech'],
+  ['Szeretlek', 'Hungarian'], ['Te iubesc', 'Romanian'], ['Я тебе кохаю', 'Ukrainian'],
+  ['ฉันรักคุณ', 'Thai'], ['Anh yêu em', 'Vietnamese'], ['Aku cinta kamu', 'Indonesian'],
+  ['Saya cinta padamu', 'Malay'], ['Mahal kita', 'Filipino'], ['Nakupenda', 'Swahili'],
+  ['دوستت دارم', 'Persian'], ['אני אוהב אותך', 'Hebrew'], ['Tá grá agam duit', 'Irish'],
+  ["Rwy'n dy garu di", 'Welsh'], ['Volim te', 'Croatian'], ['Волим те', 'Serbian'],
+  ['Обичам те', 'Bulgarian'], ['Ég elska þig', 'Icelandic'], ['Aloha au iā ʻoe', 'Hawaiian'],
+  ['Ego te amo', 'Latin'],
+  ['I love you, Neha', 'Forever'], ['Neha ♡', 'Always'], ['I love you, Neha', 'Forever'],
+  ['नेहा ♡', 'हमेशा'], ['मैं तुमसे प्यार करता हूँ, नेहा', 'Hindi'], ['Neha ♡', 'Always'],
+  ['I love you, Neha', 'Forever'], ['नेहा ♡', 'हमेशा'], ['I love you', 'English']
+];
+
+const VIDEO_FILE = 'Personal P.mp4';
+const AUDIO_CANDIDATES = ['Final.mpeg', 'Final.mp3', 'Final.mpg', 'Final.m4a', 'Final.wav'];
+
+const OPENING_1 = 'I wrote “I love you” 34,000 times…';
+const OPENING_2 = '…till every word became you, Neha.';
+
+const CLOSING_LINE_1 = 'I might stop thinking about you when your thought of me…';
+const CLOSING_LINE_2 = 'My shoulder and soul are always for you.';
+const CLOSING_LINE_3 = 'Thank you for everything.';
+const SIGNATURE = '— Akash, signing off ♡';
+
+const TARGET_COUNT = 34000;
+const PLAYBACK_SPEED = 0.72;
+const HOVER = 195;
+
+// 1080x1920 HD Reel Canvas
+const W = 1080, H = 1920;
+const FONT_PX = 14;
+const LINE = 15.5;
+const FONT_STR = `700 ${FONT_PX}px "Segoe UI", system-ui, sans-serif`;
+
+const THEME = {
+  bg: '#040206',
+  grad1: ['#ff8fb8', '#ffe6ba', '#d2a8ff'],
+  grad2: ['#ffd1dc', '#ffffff', '#ff9ec7'],
+  accent: 'rgba(255, 186, 220, 0.85)',
+  pillBg: 'rgba(24, 9, 18, 0.84)',
+  pillBorder: 'rgba(255, 170, 212, 0.6)',
+  particleColors: ['#ffb3d9', '#ffe0ec', '#ff7eb6', '#ffd9a0'],
+  shine: 'rgba(255, 224, 240, 0.24)',
+  glowTint: 'rgba(255, 130, 190, 0.55)'
+};
+
+const cv = document.getElementById('stage');
+const ctx = cv.getContext('2d');
+const vid = document.getElementById('vid');
+const bgm = document.getElementById('bgm');
+const curtain = document.getElementById('curtain');
+const miniBar = document.getElementById('miniBar');
+
+cv.width = W;
+cv.height = H;
+
+const staticMaskCv = document.createElement('canvas');
+const smx = staticMaskCv.getContext('2d');
+const maskCv = document.createElement('canvas');
+const mx = maskCv.getContext('2d');
+const compCv = document.createElement('canvas');
+const cx = compCv.getContext('2d');
+const brushCv = document.createElement('canvas');
+const bx = brushCv.getContext('2d');
+const glowCv = document.createElement('canvas');
+const gx = glowCv.getContext('2d');
+
+for (const c of [staticMaskCv, maskCv, compCv, brushCv]) {
+  c.width = W; c.height = H;
+}
+glowCv.width = Math.round(W / 6);
+glowCv.height = Math.round(H / 6);
+
+let wordRows = [];
+let videoReady = false;
+let experienceStarted = false;
+let userInteracting = false;
+let pointer = { x: -999, y: -999 };
+let lastCur = { x: -999, y: -999 };
+let activeWord = null;
+let storyStart = performance.now();
+
+const bokeh = Array.from({ length: 28 }, () => ({
+  x: Math.random() * W,
+  y: Math.random() * H,
+  r: 2 + Math.random() * 6,
+  vy: -(0.25 + Math.random() * 0.65),
+  vx: (Math.random() - 0.5) * 0.3,
+  phase: Math.random() * Math.PI * 2
+}));
+let particles = [];
+let ripples = [];
+
+// Audio auto-loader for Final (MPEG / MP3 / MPG)
+let audioCtx = null, analyser = null, freqData = null, audioDest = null;
+let audioLoaded = false, audioIdx = 0;
+
+function loadNextAudio() {
+  if (audioLoaded || audioIdx >= AUDIO_CANDIDATES.length) return;
+  bgm.src = encodeURI(AUDIO_CANDIDATES[audioIdx++]);
+  bgm.load();
+}
+
+bgm.addEventListener('canplay', () => {
+  if (audioLoaded) return;
+  audioLoaded = true;
+  if (experienceStarted && bgm.paused) {
+    ensureAudioGraph();
+    bgm.play().catch(() => {});
+  }
+});
+
+bgm.addEventListener('error', () => {
+  if (!audioLoaded) loadNextAudio();
+});
+
+function ensureAudioGraph() {
+  if (audioCtx) {
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    return;
+  }
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    audioCtx = new AC();
+    const src = audioCtx.createMediaElementSource(bgm);
+    analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 128;
+    freqData = new Uint8Array(analyser.frequencyBinCount);
+    audioDest = audioCtx.createMediaStreamDestination();
+    src.connect(analyser);
+    analyser.connect(audioCtx.destination);
+    analyser.connect(audioDest);
+  } catch (e) {
+    console.warn('Audio graph fallback:', e);
+  }
+}
+
+function getBeatEnergy() {
+  if (!analyser || !audioLoaded || bgm.paused || bgm.muted) return 0;
+  analyser.getByteFrequencyData(freqData);
+  let sum = 0;
+  for (let i = 0; i < 10; i++) sum += freqData[i];
+  return Math.min(1, sum / (10 * 210));
+}
+
+function buildTextMask() {
+  smx.clearRect(0, 0, W, H);
+  smx.font = FONT_STR;
+  smx.textBaseline = 'middle';
+  smx.fillStyle = '#ffffff';
+
+  wordRows = [];
+  for (let y = LINE / 2; y < H; y += LINE) {
+    const row = [];
+    let x = -Math.random() * 65;
+    while (x < W) {
+      const [text, lang] = LANGUAGES[Math.floor(Math.random() * LANGUAGES.length)];
+      const w = smx.measureText(text).width;
+      smx.fillText(text, x, y);
+      row.push({ text, lang, x, y, w, cx: x + w / 2, seed: Math.random() * 10 });
+      x += w + 4.5;
+    }
+    wordRows.push(row);
+  }
+}
+
+function drawVideoCover(targetCtx, video, cw, ch) {
+  const vw = video.videoWidth || cw;
+  const vh = video.videoHeight || ch;
+  const scale = Math.max(cw / vw, ch / vh);
+  const dw = vw * scale;
+  const dh = vh * scale;
+  targetCtx.drawImage(video, (cw - dw) / 2, (ch - dh) / 2, dw, dh);
+}
+
+function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+function easeInOutCubic(x) { return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; }
+function clamp01(x) { return Math.max(0, Math.min(1, x)); }
+
+function drawRoundedRect(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+
+function drawHeart(c, x, y, size) {
+  c.beginPath();
+  c.moveTo(x, y + size * 0.3);
+  c.bezierCurveTo(x, y, x - size, y, x - size, y + size * 0.45);
+  c.bezierCurveTo(x - size, y + size * 0.95, x, y + size * 1.25, x, y + size * 1.55);
+  c.bezierCurveTo(x, y + size * 1.25, x + size, y + size * 0.95, x + size, y + size * 0.45);
+  c.bezierCurveTo(x + size, y, x, y, x, y + size * 0.3);
+  c.closePath();
+  c.fill();
+}
+
+function spawnTrail(x, y) {
+  for (let i = 0; i < 2; i++) {
+    particles.push({
+      x: x + (Math.random() - 0.5) * 34,
+      y: y + (Math.random() - 0.5) * 34,
+      vx: (Math.random() - 0.5) * 1.2,
+      vy: -0.6 - Math.random() * 1.4,
+      life: 1,
+      decay: 0.018 + Math.random() * 0.015,
+      size: 2.2 + Math.random() * 3.8,
+      heart: Math.random() < 0.25,
+      color: THEME.particleColors[Math.floor(Math.random() * THEME.particleColors.length)]
+    });
+  }
+}
+
+function spawnBurst(x, y) {
+  ripples.push({ x, y, t0: performance.now() });
+  for (let i = 0; i < 20; i++) {
+    const ang = (Math.PI * 2 * i) / 20 + Math.random() * 0.2;
+    const spd = 2.2 + Math.random() * 4.5;
+    particles.push({
+      x, y,
+      vx: Math.cos(ang) * spd,
+      vy: Math.sin(ang) * spd - 1.2,
+      life: 1,
+      decay: 0.014 + Math.random() * 0.012,
+      size: 4 + Math.random() * 6,
+      heart: Math.random() < 0.55,
+      color: THEME.particleColors[Math.floor(Math.random() * THEME.particleColors.length)]
+    });
+  }
+}
+
+function getCursorPos(elapsedSec) {
+  if (userInteracting && pointer.x > -500) return pointer;
+  if (elapsedSec < 7.4 || elapsedSec > 14.8) return { x: -999, y: -999 };
+  const p = (elapsedSec - 7.4) * 0.85;
+  return {
+    x: W * 0.5 + Math.sin(p) * W * 0.28,
+    y: H * 0.44 + Math.sin(p * 2) * H * 0.15
+  };
+}
+
+function draw(now) {
+  ctx.fillStyle = THEME.bg;
+  ctx.fillRect(0, 0, W, H);
+
+  if (!experienceStarted) {
+    requestAnimationFrame(draw);
+    return;
+  }
+
+  const elapsed = (now - storyStart) / 1000;
+  const beat = getBeatEnergy();
+
+  if (videoReady && vid.readyState >= 2) {
+    const portraitFade = clamp01((elapsed - 2.8) / 1.8);
+    const zoomProg = easeInOutCubic(clamp01((elapsed - 3.6) / 3.9));
+    const zoom = 3.3 - 2.3 * zoomProg;
+    const panY = (1 - zoomProg) * 90;
+    const bloomWave = easeInOutCubic(clamp01((elapsed - 14.4) / 3.2));
+
+    const cur = getCursorPos(elapsed);
+    const hasBrush = cur.x > -500;
+
+    if (hasBrush && Math.hypot(cur.x - lastCur.x, cur.y - lastCur.y) > 5) {
+      spawnTrail(cur.x, cur.y);
+      lastCur.x = cur.x; lastCur.y = cur.y;
+    }
+
+    if (portraitFade > 0.005) {
+      cx.globalCompositeOperation = 'source-over';
+      cx.clearRect(0, 0, W, H);
+      const beatBoost = 1 + beat * 0.14;
+
+      if (bloomWave >= 0.995) {
+        cx.filter = `brightness(${(1.22 * beatBoost).toFixed(2)}) contrast(1.14) saturate(1.28)`;
+        drawVideoCover(cx, vid, W, H);
+        cx.filter = 'none';
+      } else {
+        cx.filter = `grayscale(100%) brightness(${(1.30 * beatBoost).toFixed(2)}) contrast(1.18)`;
+        drawVideoCover(cx, vid, W, H);
+        cx.filter = 'none';
+
+        if (hasBrush || bloomWave > 0.005) {
+          bx.globalCompositeOperation = 'source-over';
+          bx.clearRect(0, 0, W, H);
+
+          if (hasBrush) {
+            const br = HOVER * (1 + beat * 0.18);
+            const grad = bx.createRadialGradient(cur.x, cur.y, br * 0.15, cur.x, cur.y, br * 1.48);
+            grad.addColorStop(0, 'rgba(255,255,255,1)');
+            grad.addColorStop(0.6, 'rgba(255,255,255,0.88)');
+            grad.addColorStop(1, 'rgba(255,255,255,0)');
+            bx.fillStyle = grad;
+            bx.fillRect(0, 0, W, H);
+          }
+
+          if (bloomWave > 0.005) {
+            const rad = bloomWave * H * 0.92;
+            const bg = bx.createRadialGradient(W * 0.5, H * 0.45, Math.max(1, rad * 0.55), W * 0.5, H * 0.45, Math.max(2, rad));
+            bg.addColorStop(0, 'rgba(255,255,255,1)');
+            bg.addColorStop(0.8, 'rgba(255,255,255,0.92)');
+            bg.addColorStop(1, 'rgba(255,255,255,0)');
+            bx.fillStyle = bg;
+            bx.fillRect(0, 0, W, H);
+          }
+
+          bx.globalCompositeOperation = 'source-in';
+          bx.filter = `brightness(${(1.26 * beatBoost).toFixed(2)}) contrast(1.14) saturate(1.34)`;
+          drawVideoCover(bx, vid, W, H);
+          bx.filter = 'none';
+          cx.drawImage(brushCv, 0, 0);
+        }
+      }
+
+      const shineCycle = ((elapsed - 5.2) % 6.2) / 6.2;
+      if (elapsed > 5.2 && shineCycle < 0.34) {
+        const sx = -W * 0.4 + (shineCycle / 0.34) * W * 1.8;
+        const sg = cx.createLinearGradient(sx - 180, 0, sx + 180, H * 0.55);
+        sg.addColorStop(0, 'rgba(255,255,255,0)');
+        sg.addColorStop(0.5, THEME.shine);
+        sg.addColorStop(1, 'rgba(255,255,255,0)');
+        cx.fillStyle = sg;
+        cx.fillRect(0, 0, W, H);
+      }
+
+      ripples = ripples.filter(rp => (now - rp.t0) < 1200);
+      let activeMask = staticMaskCv;
+      activeWord = null;
+
+      if (hasBrush || ripples.length > 0) {
+        mx.clearRect(0, 0, W, H);
+        mx.drawImage(staticMaskCv, 0, 0);
+        mx.font = FONT_STR;
+        mx.textBaseline = 'middle';
+
+        const maxR = HOVER * 1.85;
+        const maxR2 = maxR * maxR;
+        const lifted = [];
+        let bestDist = 9999999;
+
+        const bands = [];
+        if (hasBrush) {
+          bands.push([
+            Math.max(0, Math.floor((cur.y - maxR) / LINE)),
+            Math.min(wordRows.length - 1, Math.ceil((cur.y + maxR) / LINE))
+          ]);
+        }
+        for (const rp of ripples) {
+          const rpR = ((now - rp.t0) / 1200) * 480 + 70;
+          bands.push([
+            Math.max(0, Math.floor((rp.y - rpR) / LINE)),
+            Math.min(wordRows.length - 1, Math.ceil((rp.y + rpR) / LINE))
+          ]);
+        }
+
+        const visited = new Set();
+        for (const [rStart, rEnd] of bands) {
+          for (let ri = rStart; ri <= rEnd; ri++) {
+            if (visited.has(ri)) continue;
+            visited.add(ri);
+            for (const wd of wordRows[ri]) {
+              let lift = 0;
+              if (hasBrush) {
+                const dx = wd.cx - cur.x, dy = wd.y - cur.y;
+                const d2 = dx * dx + dy * dy;
+                if (d2 < maxR2) {
+                  if (d2 < bestDist) { bestDist = d2; activeWord = wd; }
+                  const near = Math.exp(-d2 / (HOVER * HOVER));
+                  lift += near * (10 + beat * 6) * Math.sin(now / 300 + wd.seed);
+                }
+              }
+              for (const rp of ripples) {
+                const age = (now - rp.t0) / 1200;
+                const ringR = age * 440;
+                const dist = Math.hypot(wd.cx - rp.x, wd.y - rp.y);
+                const band = Math.exp(-Math.pow((dist - ringR) / 48, 2));
+                if (band > 0.08) lift += band * (1 - age) * 16;
+              }
+              if (Math.abs(lift) > 0.25) {
+                mx.clearRect(wd.x - 1, wd.y - LINE / 2, wd.w + 2, LINE);
+                lifted.push({ wd, lift });
+              }
+            }
+          }
+        }
+        mx.fillStyle = '#ffffff';
+        for (const item of lifted) {
+          mx.fillText(item.wd.text, item.wd.x, item.wd.y - item.lift);
+        }
+        activeMask = maskCv;
+      }
+
+      cx.globalCompositeOperation = 'destination-in';
+      cx.drawImage(activeMask, 0, 0);
+      cx.globalCompositeOperation = 'source-over';
+
+      ctx.save();
+      ctx.globalAlpha = portraitFade;
+      ctx.translate(W / 2, H / 2 + panY);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-W / 2, -H / 2);
+      ctx.drawImage(compCv, 0, 0);
+
+      if (hasBrush || bloomWave > 0.02 || beat > 0.1) {
+        gx.clearRect(0, 0, glowCv.width, glowCv.height);
+        gx.drawImage(compCv, 0, 0, glowCv.width, glowCv.height);
+        ctx.globalCompositeOperation = 'lighter';
+        ctx.globalAlpha = portraitFade * (0.38 + beat * 0.34);
+        ctx.drawImage(glowCv, 0, 0, W, H);
+        ctx.globalCompositeOperation = 'source-over';
+      }
+      ctx.restore();
+
+      const vig = ctx.createRadialGradient(W * 0.5, H * 0.45, W * 0.24, W * 0.5, H * 0.5, H * 0.62);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(0.72, 'rgba(0,0,0,0.22)');
+      vig.addColorStop(1, 'rgba(0,0,0,0.88)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, W, H);
+
+      const hudAlpha = clamp01((elapsed - 4.0) / 1.3);
+      if (hudAlpha > 0.01) {
+        const countProg = easeOutCubic(clamp01((elapsed - 3.8) / 4.4));
+        const shownCount = Math.round(TARGET_COUNT * countProg).toLocaleString('en-IN');
+
+        ctx.save();
+        ctx.globalAlpha = hudAlpha;
+        ctx.textAlign = 'center';
+
+        ctx.font = '600 20px system-ui, sans-serif';
+        ctx.fillStyle = THEME.accent;
+        ctx.fillText('FOR NEHA ♡ · 52 LANGUAGES', W / 2, 86, W - 80);
+
+        ctx.font = '700 44px Georgia, serif';
+        const cg = ctx.createLinearGradient(W * 0.28, 0, W * 0.72, 0);
+        cg.addColorStop(0, THEME.grad2[0]);
+        cg.addColorStop(0.5, THEME.grad2[1]);
+        cg.addColorStop(1, THEME.grad2[2]);
+        ctx.fillStyle = cg;
+        ctx.fillText(`${shownCount} × “I love you”`, W / 2, 138, W - 80);
+        ctx.restore();
+      }
+
+      if (hasBrush && zoom < 1.15) {
+        ctx.save();
+        const ring = ctx.createRadialGradient(cur.x, cur.y, 6, cur.x, cur.y, 50 + beat * 16);
+        ring.addColorStop(0, THEME.glowTint);
+        ring.addColorStop(1, 'rgba(255, 130, 190, 0)');
+        ctx.fillStyle = ring;
+        ctx.beginPath();
+        ctx.arc(cur.x, cur.y, 50 + beat * 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (activeWord) {
+          const label = `${activeWord.lang} · ${activeWord.text}`;
+          ctx.font = '600 22px "Segoe UI", system-ui, sans-serif';
+          const tw = ctx.measureText(label).width;
+          const bw = Math.min(W - 52, tw + 38), bh = 46;
+          const bxPos = Math.max(26, Math.min(W - bw - 26, cur.x - bw / 2));
+          const byPos = Math.max(175, cur.y - 84);
+
+          drawRoundedRect(ctx, bxPos, byPos, bw, bh, 23);
+          ctx.fillStyle = THEME.pillBg;
+          ctx.fill();
+          ctx.strokeStyle = THEME.pillBorder;
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+
+          ctx.fillStyle = '#fff0f7';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, bxPos + bw / 2, byPos + bh / 2 + 1, bw - 24);
+        }
+        ctx.restore();
+      }
+
+      // Act 4: Staggered closing message + Akash signing off
+      const closeA1 = clamp01((elapsed - 14.8) / 1.3);
+      const closeA2 = clamp01((elapsed - 16.4) / 1.3);
+      const closeA3 = clamp01((elapsed - 17.8) / 1.3);
+
+      if (closeA1 > 0.01) {
+        ctx.save();
+        const bGrad = ctx.createLinearGradient(0, H - 450, 0, H);
+        bGrad.addColorStop(0, 'rgba(4, 2, 6, 0)');
+        bGrad.addColorStop(0.42, `rgba(4, 2, 6, ${(0.72 * closeA1).toFixed(3)})`);
+        bGrad.addColorStop(1, `rgba(4, 2, 6, ${(0.95 * closeA1).toFixed(3)})`);
+        ctx.fillStyle = bGrad;
+        ctx.fillRect(0, H - 450, W, 450);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+
+        const cg = ctx.createLinearGradient(W * 0.14, 0, W * 0.86, 0);
+        cg.addColorStop(0, THEME.grad1[0]);
+        cg.addColorStop(0.5, '#ffffff');
+        cg.addColorStop(1, THEME.grad1[2]);
+
+        ctx.globalAlpha = closeA1;
+        ctx.font = 'italic 600 34px Georgia, "Segoe UI", serif';
+        ctx.fillStyle = cg;
+        ctx.shadowColor = THEME.glowTint;
+        ctx.shadowBlur = 22;
+        ctx.fillText(CLOSING_LINE_1, W / 2, H - 285, W - 96);
+
+        ctx.font = 'italic 600 36px Georgia, "Segoe UI", serif';
+        ctx.fillText(CLOSING_LINE_2, W / 2, H - 230, W - 96);
+
+        if (closeA2 > 0.01) {
+          ctx.globalAlpha = closeA2;
+          ctx.font = '500 31px Georgia, "Segoe UI", serif';
+          ctx.fillStyle = '#ffeef6';
+          ctx.shadowBlur = 16;
+          ctx.fillText(CLOSING_LINE_3, W / 2, H - 162, W - 96);
+        }
+
+        if (closeA3 > 0.01) {
+          ctx.globalAlpha = closeA3;
+          ctx.font = '600 28px Georgia, serif';
+          ctx.fillStyle = THEME.accent;
+          ctx.shadowBlur = 14;
+          ctx.fillText(SIGNATURE, W / 2, H - 104, W - 96);
+        }
+        ctx.restore();
+      }
+    }
+  }
+
+  // Ambient stardust bokeh & heart bursts
+  ctx.save();
+  for (const b of bokeh) {
+    b.y += b.vy * (1 + beat * 1.4);
+    b.x += b.vx + Math.sin(now / 1500 + b.phase) * 0.35;
+    if (b.y < -20) { b.y = H + 20; b.x = Math.random() * W; }
+    ctx.globalAlpha = Math.max(0.05, 0.16 + 0.22 * Math.sin(now / 900 + b.phase) + beat * 0.15);
+    ctx.fillStyle = THEME.particleColors[0];
+    ctx.beginPath();
+    ctx.arc(b.x, b.y, b.r * (1 + beat * 0.35), 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  particles = particles.filter(p => p.life > 0.02);
+  for (const p of particles) {
+    p.x += p.vx;
+    p.y += p.vy;
+    p.vx *= 0.985;
+    p.vy *= 0.985;
+    p.life -= p.decay;
+    ctx.globalAlpha = Math.max(0, p.life);
+    ctx.fillStyle = p.color;
+    if (p.heart) {
+      drawHeart(ctx, p.x, p.y, p.size);
+    } else {
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+
+  // Act 1 Opening Title Overlay
+  if (elapsed < 5.8) {
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    const a1 = clamp01(elapsed / 0.85) * (1 - clamp01((elapsed - 2.4) / 0.65));
+    if (a1 > 0.01) {
+      ctx.globalAlpha = a1;
+      ctx.font = 'italic 600 48px Georgia, "Segoe UI", serif';
+      const g1 = ctx.createLinearGradient(W * 0.12, 0, W * 0.88, 0);
+      g1.addColorStop(0, THEME.grad1[0]);
+      g1.addColorStop(0.5, THEME.grad1[1]);
+      g1.addColorStop(1, THEME.grad1[2]);
+      ctx.fillStyle = g1;
+      ctx.shadowColor = THEME.glowTint;
+      ctx.shadowBlur = 26;
+      ctx.fillText(OPENING_1, W / 2, H * 0.48, W - 96);
+    }
+
+    const a2 = clamp01((elapsed - 2.6) / 0.85) * (1 - clamp01((elapsed - 4.9) / 0.85));
+    if (a2 > 0.01) {
+      ctx.globalAlpha = a2;
+      ctx.font = 'italic 600 50px Georgia, "Segoe UI", serif';
+      const g2 = ctx.createLinearGradient(W * 0.18, 0, W * 0.82, 0);
+      g2.addColorStop(0, THEME.grad2[0]);
+      g2.addColorStop(0.5, THEME.grad2[1]);
+      g2.addColorStop(1, THEME.grad2[2]);
+      ctx.fillStyle = g2;
+      ctx.shadowColor = THEME.glowTint;
+      ctx.shadowBlur = 28;
+      ctx.fillText(OPENING_2, W / 2, H * 0.50, W - 96);
+    }
+    ctx.restore();
+  }
+
+  requestAnimationFrame(draw);
+}
+
+// Media setup
+function onVideoReady() {
+  if (!vid.videoWidth || !vid.videoHeight) return;
+  if (!videoReady) {
+    buildTextMask();
+    videoReady = true;
+  }
+  vid.playbackRate = PLAYBACK_SPEED;
+  if (experienceStarted) vid.play().catch(() => {});
+}
+
+vid.addEventListener('loadeddata', onVideoReady);
+vid.addEventListener('canplay', onVideoReady);
+vid.src = encodeURI(VIDEO_FILE);
+vid.load();
+loadNextAudio();
+
+function startExperience() {
+  experienceStarted = true;
+  curtain.classList.add('hide');
+  storyStart = performance.now();
+  vid.playbackRate = PLAYBACK_SPEED;
+  vid.play().catch(() => {});
+  ensureAudioGraph();
+  if (audioLoaded) {
+    bgm.currentTime = 0;
+    bgm.play().catch(() => {});
+  }
+}
+
+curtain.addEventListener('click', startExperience);
+
+// Touch & mouse interaction
+function toCanvasCoords(clientX, clientY) {
+  const r = cv.getBoundingClientRect();
+  return {
+    x: (clientX - r.left) * (W / r.width),
+    y: (clientY - r.top) * (H / r.height)
+  };
+}
+
+cv.addEventListener('mousemove', (e) => {
+  const p = toCanvasCoords(e.clientX, e.clientY);
+  pointer.x = p.x; pointer.y = p.y;
+  userInteracting = true;
+});
+cv.addEventListener('mouseleave', () => { userInteracting = false; pointer.x = pointer.y = -999; });
+cv.addEventListener('click', (e) => {
+  if (!experienceStarted) return;
+  const p = toCanvasCoords(e.clientX, e.clientY);
+  spawnBurst(p.x, p.y);
+});
+cv.addEventListener('touchstart', (e) => {
+  if (!experienceStarted) return;
+  const p = toCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
+  pointer.x = p.x; pointer.y = p.y; userInteracting = true;
+  spawnBurst(p.x, p.y);
+}, { passive: true });
+cv.addEventListener('touchmove', (e) => {
+  if (!experienceStarted) return;
+  const p = toCanvasCoords(e.touches[0].clientX, e.touches[0].clientY);
+  pointer.x = p.x; pointer.y = p.y; userInteracting = true;
+}, { passive: true });
+cv.addEventListener('touchend', () => { userInteracting = false; pointer.x = pointer.y = -999; });
+
+// Minimal controls
+const muteBtn = document.getElementById('muteBtn');
+const recBtn = document.getElementById('recBtn');
+
+document.getElementById('replayBtn').onclick = () => {
+  storyStart = performance.now();
+  if (audioLoaded) {
+    ensureAudioGraph();
+    bgm.currentTime = 0;
+    bgm.play().catch(() => {});
+  }
+};
+
+muteBtn.onclick = () => {
+  bgm.muted = !bgm.muted;
+  muteBtn.textContent = bgm.muted ? 'Sound: OFF' : 'Sound: ON';
+};
+
+// 23-second 1080x1920 HD Reel Recorder (includes Final song + full closing)
+let recorder = null, recChunks = [], isRecording = false, recTimer = null;
+
+function stopRecording() {
+  if (!isRecording) return;
+  isRecording = false;
+  clearTimeout(recTimer);
+  if (recorder && recorder.state !== 'inactive') recorder.stop();
+  recBtn.classList.remove('rec');
+  miniBar.classList.remove('recording');
+  recBtn.textContent = 'Record Reel';
+}
+
+recBtn.onclick = () => {
+  if (isRecording) { stopRecording(); return; }
+  if (!cv.captureStream || !window.MediaRecorder) return;
+
+  ensureAudioGraph();
+  const videoStream = cv.captureStream(30);
+  const tracks = [...videoStream.getVideoTracks()];
+  if (audioLoaded && audioDest) tracks.push(...audioDest.stream.getAudioTracks());
+
+  const mime = [
+    'video/mp4;codecs=avc1,mp4a.40.2',
+    'video/webm;codecs=vp9,opus',
+    'video/webm;codecs=vp8,opus',
+    'video/webm'
+  ].find(t => MediaRecorder.isTypeSupported(t)) || '';
+  const ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
+
+  recChunks = [];
+  recorder = new MediaRecorder(new MediaStream(tracks), mime ? { mimeType: mime, videoBitsPerSecond: 10000000 } : undefined);
+  recorder.ondataavailable = (e) => { if (e.data.size > 0) recChunks.push(e.data); };
+  recorder.onstop = () => {
+    const blob = new Blob(recChunks, { type: mime || 'video/webm' });
+    const a = document.createElement('a');
+    a.download = `For-Neha-Reel.${ext}`;
+    a.href = URL.createObjectURL(blob);
+    a.click();
+  };
+
+  userInteracting = false;
+  bgm.muted = false;
+  muteBtn.textContent = 'Sound: ON';
+  storyStart = performance.now();
+  if (audioLoaded) {
+    bgm.currentTime = 0;
+    bgm.play().catch(() => {});
+  }
+
+  recorder.start();
+  isRecording = true;
+  recBtn.classList.add('rec');
+  miniBar.classList.add('recording');
+  recBtn.textContent = 'Recording 23s…';
+  recTimer = setTimeout(stopRecording, 23000);
+};
+
+requestAnimationFrame(draw);
+</script>
+</body>
+</html>
